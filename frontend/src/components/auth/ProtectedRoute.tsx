@@ -1,0 +1,32 @@
+import { Navigate } from 'react-router-dom'
+import { useAuthStore } from '../../store/authStore'
+import { LoadingSpinner } from '../common/LoadingSpinner'
+import type { UserRole } from '../../lib/supabase'
+
+interface ProtectedRouteProps {
+  children: React.ReactNode
+  requiredRole?: UserRole
+}
+
+export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+  const { isAuthenticated, isLoading, role } = useAuthStore()
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/admin/login" replace />
+  }
+
+  if (requiredRole && role !== requiredRole) {
+    return <Navigate to="/admin/login" replace />
+  }
+
+  return <>{children}</>
+}
+
