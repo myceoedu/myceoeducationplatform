@@ -29,7 +29,7 @@ export function Modules() {
         await publishModule(id)
         toast.success('Module published')
       }
-    } catch (error) {
+    } catch {
       toast.error('Failed to update module status')
     }
   }
@@ -39,7 +39,7 @@ export function Modules() {
       try {
         await deleteModule(id)
         toast.success('Module deleted')
-      } catch (error) {
+      } catch {
         toast.error('Failed to delete module')
       }
     }

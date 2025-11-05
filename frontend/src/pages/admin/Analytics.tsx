@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useAnalyticsStore } from '../../store/analyticsStore'
 import { Card } from '../../components/common/Card'
 import { LoadingSpinner } from '../../components/common/LoadingSpinner'
-import { TrendingUp, Users, BookOpen, DollarSign } from 'lucide-react'
+import { Users, BookOpen, DollarSign } from 'lucide-react'
 
 export function Analytics() {
   const { revenueMetrics, userMetrics, contentMetrics, isLoading, fetchAllMetrics } = useAnalyticsStore()

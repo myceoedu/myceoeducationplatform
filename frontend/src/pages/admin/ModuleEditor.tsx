@@ -71,7 +71,7 @@ export function ModuleEditor() {
         toast.success('Module created successfully')
         navigate(`/admin/modules/${newModule.id}/edit`)
       }
-    } catch (error) {
+    } catch {
       toast.error(id ? 'Failed to update module' : 'Failed to create module')
     } finally {
       setIsSaving(false)
@@ -87,7 +87,7 @@ export function ModuleEditor() {
     try {
       await publishModule(id)
       toast.success('Module published successfully')
-    } catch (error) {
+    } catch {
       toast.error('Failed to publish module')
     }
   }
@@ -110,7 +110,7 @@ export function ModuleEditor() {
     try {
       await deleteLesson(lessonId)
       toast.success('Lesson deleted successfully')
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete lesson')
     }
   }
@@ -152,7 +152,7 @@ export function ModuleEditor() {
     try {
       await reorderLessons(id, lessonIds)
       toast.success('Lessons reordered successfully')
-    } catch (error) {
+    } catch {
       toast.error('Failed to reorder lessons')
       if (id) {
         fetchModule(id) // Refresh to restore original order

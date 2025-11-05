@@ -70,7 +70,7 @@ export const useUserStore = create<UserState>((set, get) => ({
       let filteredData = data || []
       if (filters.search && data) {
         const searchLower = filters.search.toLowerCase()
-        filteredData = data.filter((parent: any) => 
+        filteredData = data.filter((parent: ParentWithUser) => 
           parent.user?.email?.toLowerCase().includes(searchLower)
         )
       }

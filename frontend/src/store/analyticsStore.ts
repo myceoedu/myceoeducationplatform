@@ -52,7 +52,7 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  fetchRevenueMetrics: async (startDate?: string, endDate?: string) => {
+  fetchRevenueMetrics: async () => {
     set({ isLoading: true, error: null })
     try {
       // Fetch all subscriptions
