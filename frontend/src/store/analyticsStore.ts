@@ -1,5 +1,12 @@
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
+import type { Database } from '../lib/supabase'
+
+type Subscription = Database['public']['Tables']['subscriptions']['Row']
+type Parent = Database['public']['Tables']['parents']['Row']
+type Child = Database['public']['Tables']['children']['Row']
+type Activity = Database['public']['Tables']['activities']['Row']
+type Module = Database['public']['Tables']['modules']['Row']
 
 export interface RevenueMetrics {
   mrr: number
@@ -55,23 +62,22 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
   fetchRevenueMetrics: async () => {
     set({ isLoading: true, error: null })
     try {
-      // Fetch all subscriptions
-      const { data: subscriptions, error: subsError } = await supabase
-        .from('subscriptions')
-        .select('plan, status, created_at')
+      // Fetch data in parallel for faster loading
+      const [subscriptionsResult, parentsResult] = await Promise.all([
+        supabase.from('subscriptions').select('status'),
+        supabase.from('parents').select('billing_status, plan, created_at')
+      ])
 
-      if (subsError) throw subsError
-
-      const { data: parents, error: parentsError } = await supabase
-        .from('parents')
-        .select('billing_status, plan, created_at')
-
-      if (parentsError) throw parentsError
+      if (subscriptionsResult.error) throw subscriptionsResult.error
+      if (parentsResult.error) throw parentsResult.error
+      
+      const subscriptionsTyped = subscriptionsResult.data as Subscription[] | null
+      const parentsTyped = parentsResult.data as Parent[] | null
 
       // Calculate metrics
-      const activeSubscriptions = subscriptions?.filter(s => s.status === 'active').length || 0
-      const trialSubscriptions = parents?.filter(p => p.billing_status === 'trial').length || 0
-      const totalSubscriptions = parents?.length || 0
+      const activeSubscriptions = (subscriptionsTyped || []).filter(s => s.status === 'active').length
+      const trialSubscriptions = (parentsTyped || []).filter(p => p.billing_status === 'trial').length
+      const totalSubscriptions = parentsTyped?.length || 0
 
       // Simple MRR calculation (would need pricing data in real implementation)
       const planPrices: Record<string, number> = {
@@ -80,9 +86,9 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
         premium: 80,
       }
 
-      const mrr = parents
-        ?.filter(p => p.billing_status === 'active')
-        .reduce((sum, p) => sum + (planPrices[p.plan] || 0), 0) || 0
+      const mrr = (parentsTyped || [])
+        .filter(p => p.billing_status === 'active')
+        .reduce((sum, p) => sum + (planPrices[p.plan] || 0), 0)
 
       // Calculate churn rate (simplified)
       const churnRate = totalSubscriptions > 0 
@@ -90,9 +96,9 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
         : 0
 
       // Calculate trial conversion rate
-      const convertedTrials = parents?.filter(p => 
+      const convertedTrials = (parentsTyped || []).filter(p => 
         p.billing_status === 'active' && p.created_at
-      ).length || 0
+      ).length
 
       const trialConversionRate = totalSubscriptions > 0
         ? (convertedTrials / totalSubscriptions) * 100
@@ -120,51 +126,45 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
   fetchUserMetrics: async () => {
     set({ isLoading: true, error: null })
     try {
-      // Fetch parent count
-      const { count: parentCount, error: parentError } = await supabase
-        .from('parents')
-        .select('*', { count: 'exact', head: true })
-
-      if (parentError) throw parentError
-
-      // Fetch children counts
-      const { data: childrenData, error: childrenError } = await supabase
-        .from('children')
-        .select('id, active, created_at')
-
-      if (childrenError) throw childrenError
-
-      const totalChildren = childrenData?.length || 0
-      const activeChildren = childrenData?.filter(c => c.active).length || 0
-
-      // Fetch activity for DAU/WAU/MAU calculations
+      // Calculate date ranges
       const now = new Date()
       const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
       const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
       const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
 
-      const { data: dailyActivity } = await supabase
-        .from('activities')
-        .select('child_id')
-        .gte('completed_at', oneDayAgo.toISOString())
+      // Fetch all data in parallel for MUCH faster loading
+      const [
+        parentCountResult,
+        childrenDataResult,
+        dailyActivityResult,
+        weeklyActivityResult,
+        monthlyActivityResult
+      ] = await Promise.all([
+        supabase.from('parents').select('*', { count: 'exact', head: true }),
+        supabase.from('children').select('id, active'),  // Only fetch needed columns
+        supabase.from('activities').select('child_id').gte('completed_at', oneDayAgo.toISOString()),
+        supabase.from('activities').select('child_id').gte('completed_at', oneWeekAgo.toISOString()),
+        supabase.from('activities').select('child_id').gte('completed_at', oneMonthAgo.toISOString())
+      ])
 
-      const { data: weeklyActivity } = await supabase
-        .from('activities')
-        .select('child_id')
-        .gte('completed_at', oneWeekAgo.toISOString())
+      if (parentCountResult.error) throw parentCountResult.error
+      if (childrenDataResult.error) throw childrenDataResult.error
+      
+      const childrenTyped = childrenDataResult.data as Child[] | null
+      const dailyActivityTyped = dailyActivityResult.data as Activity[] | null
+      const weeklyActivityTyped = weeklyActivityResult.data as Activity[] | null
+      const monthlyActivityTyped = monthlyActivityResult.data as Activity[] | null
 
-      const { data: monthlyActivity } = await supabase
-        .from('activities')
-        .select('child_id')
-        .gte('completed_at', oneMonthAgo.toISOString())
+      const totalChildren = (childrenTyped || []).length
+      const activeChildren = (childrenTyped || []).filter(c => c.active).length
 
       // Get unique child IDs
-      const uniqueDaily = new Set(dailyActivity?.map(a => a.child_id)).size
-      const uniqueWeekly = new Set(weeklyActivity?.map(a => a.child_id)).size
-      const uniqueMonthly = new Set(monthlyActivity?.map(a => a.child_id)).size
+      const uniqueDaily = new Set((dailyActivityTyped || []).map(a => a.child_id)).size
+      const uniqueWeekly = new Set((weeklyActivityTyped || []).map(a => a.child_id)).size
+      const uniqueMonthly = new Set((monthlyActivityTyped || []).map(a => a.child_id)).size
 
       const metrics: UserMetrics = {
-        totalParents: parentCount || 0,
+        totalParents: parentCountResult.count || 0,
         totalChildren,
         activeChildren,
         dailyActiveUsers: uniqueDaily,
@@ -185,40 +185,32 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
   fetchContentMetrics: async () => {
     set({ isLoading: true, error: null })
     try {
-      // Fetch module counts
-      const { data: modules, error: moduleError } = await supabase
-        .from('modules')
-        .select('id, title, published')
+      // Fetch all content data in parallel for faster loading
+      const [modulesResult, lessonCountResult, completionsResult] = await Promise.all([
+        supabase.from('modules').select('id, title, published'),
+        supabase.from('lessons').select('*', { count: 'exact', head: true }),
+        supabase.from('activities').select('module_id').eq('type', 'module_complete')
+      ])
 
-      if (moduleError) throw moduleError
+      if (modulesResult.error) throw modulesResult.error
+      if (lessonCountResult.error) throw lessonCountResult.error
+      if (completionsResult.error) throw completionsResult.error
+      
+      const modulesTyped = modulesResult.data as Module[] | null
+      const completionsTyped = completionsResult.data as Activity[] | null
 
-      const totalModules = modules?.length || 0
-      const publishedModules = modules?.filter(m => m.published).length || 0
-
-      // Fetch lesson count
-      const { count: lessonCount, error: lessonError } = await supabase
-        .from('lessons')
-        .select('*', { count: 'exact', head: true })
-
-      if (lessonError) throw lessonError
-
-      // Fetch module completions
-      const { data: completions, error: completionError } = await supabase
-        .from('activities')
-        .select('module_id, child_id')
-        .eq('type', 'module_complete')
-
-      if (completionError) throw completionError
+      const totalModules = (modulesTyped || []).length
+      const publishedModules = (modulesTyped || []).filter(m => m.published).length
 
       // Calculate completion rate
-      const totalPossibleCompletions = publishedModules * (modules?.length || 1)
+      const totalPossibleCompletions = publishedModules * ((modulesTyped || []).length || 1)
       const averageCompletionRate = totalPossibleCompletions > 0
-        ? ((completions?.length || 0) / totalPossibleCompletions) * 100
+        ? (((completionsTyped || []).length) / totalPossibleCompletions) * 100
         : 0
 
       // Find popular modules
       const moduleCompletions: Record<string, number> = {}
-      completions?.forEach(c => {
+      ;(completionsTyped || []).forEach(c => {
         if (c.module_id) {
           moduleCompletions[c.module_id] = (moduleCompletions[c.module_id] || 0) + 1
         }
@@ -227,7 +219,7 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       const popularModules = Object.entries(moduleCompletions)
         .map(([id, completions]) => ({
           id,
-          title: modules?.find(m => m.id === id)?.title || 'Unknown',
+          title: (modulesTyped || []).find(m => m.id === id)?.title || 'Unknown',
           completions,
         }))
         .sort((a, b) => b.completions - a.completions)
@@ -236,7 +228,7 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       const metrics: ContentMetrics = {
         totalModules,
         publishedModules,
-        totalLessons: lessonCount || 0,
+        totalLessons: lessonCountResult.count || 0,
         averageCompletionRate,
         popularModules,
       }

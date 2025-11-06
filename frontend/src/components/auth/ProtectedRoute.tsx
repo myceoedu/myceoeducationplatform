@@ -19,12 +19,15 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     )
   }
 
+  // Determine correct login path based on required role
+  const loginPath = requiredRole === 'admin' ? '/admin/login' : '/parent/login'
+
   if (!isAuthenticated) {
-    return <Navigate to="/admin/login" replace />
+    return <Navigate to={loginPath} replace />
   }
 
   if (requiredRole && role !== requiredRole) {
-    return <Navigate to="/admin/login" replace />
+    return <Navigate to={loginPath} replace />
   }
 
   return <>{children}</>

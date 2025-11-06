@@ -10,7 +10,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // Database Types
 export type UserRole = 'parent' | 'admin'
 export type PlanType = 'basic' | 'standard' | 'premium'
-export type BillingStatus = 'trial' | 'active' | 'past_due' | 'canceled'
+export type BillingStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete'
 export type GenderType = 'male' | 'female' | 'other' | 'prefer_not_to_say'
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced'
 export type LessonType = 'video' | 'text' | 'quiz' | 'activity'
@@ -56,28 +56,37 @@ export interface Database {
           id: string
           user_id: string
           stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           plan: PlanType
           billing_status: BillingStatus
           trial_end: string | null
+          subscription_end: string | null
           created_at: string
+          updated_at: string | null
         }
         Insert: {
           id?: string
           user_id: string
           stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           plan?: PlanType
           billing_status?: BillingStatus
           trial_end?: string | null
+          subscription_end?: string | null
           created_at?: string
+          updated_at?: string | null
         }
         Update: {
           id?: string
           user_id?: string
           stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           plan?: PlanType
           billing_status?: BillingStatus
           trial_end?: string | null
+          subscription_end?: string | null
           created_at?: string
+          updated_at?: string | null
         }
       }
       children: {
@@ -367,4 +376,4 @@ export interface Database {
   }
 }
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)

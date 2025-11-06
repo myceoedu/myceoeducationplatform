@@ -35,7 +35,7 @@ export function QuizBuilder({ value, onChange }: QuizBuilderProps) {
     setQuestions(questions.filter((_, i) => i !== index))
   }
 
-  const updateQuestion = (index: number, field: keyof QuizQuestion, value: string | string[]) => {
+  const updateQuestion = (index: number, field: keyof QuizQuestion, value: string | string[] | number) => {
     const updated = [...questions]
     updated[index] = { ...updated[index], [field]: value }
     setQuestions(updated)

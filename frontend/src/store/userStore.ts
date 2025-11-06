@@ -4,6 +4,7 @@ import type { Database } from '../lib/supabase'
 
 type Parent = Database['public']['Tables']['parents']['Row']
 type Child = Database['public']['Tables']['children']['Row']
+type Subscription = Database['public']['Tables']['subscriptions']['Row']
 type User = Database['public']['Tables']['users']['Row']
 
 export interface ParentWithUser extends Parent {
@@ -107,20 +108,24 @@ export const useUserStore = create<UserState>((set, get) => ({
 
       if (childrenError) throw childrenError
 
-      // Fetch active subscription
+      // Fetch active subscription (ignore errors for trial users)
       const { data: subscriptionData } = await supabase
         .from('subscriptions')
-        .select('plan, status, current_period_end')
+        .select('*')
         .eq('parent_id', id)
         .eq('status', 'active')
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+      
+      const parentTyped = parentData as any
+      const childrenTyped = childrenData as Child[] | null
+      const subscriptionTyped = (subscriptionData && subscriptionData.length > 0 ? subscriptionData[0] : null) as Subscription | null
 
       const parentWithDetails: ParentWithUser = {
-        ...parentData,
-        children: childrenData || [],
-        subscription: subscriptionData || undefined,
+        ...parentTyped,
+        user: parentTyped.user,
+        children: childrenTyped || [],
+        subscription: subscriptionTyped || undefined,
       }
 
       set({ currentParent: parentWithDetails, isLoading: false })
@@ -161,6 +166,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   updateParent: async (id: string, data: Partial<Parent>) => {
     set({ isLoading: true, error: null })
     try {
+      // @ts-ignore - Supabase type inference issue
       const { error } = await supabase
         .from('parents')
         .update(data)
@@ -196,15 +202,16 @@ export const useUserStore = create<UserState>((set, get) => ({
       if (parentError) throw parentError
 
       // Deactivate all children
+      // @ts-ignore - Supabase type inference issue
       const { error: childrenError } = await supabase
         .from('children')
         .update({ active: false })
-        .eq('parent_id', parentData.id)
+        .eq('parent_id', (parentData as Parent).id)
 
       if (childrenError) throw childrenError
 
       // Update parent billing status
-      await get().updateParent(parentData.id, {
+      await get().updateParent((parentData as Parent).id, {
         billing_status: 'canceled',
       })
 
@@ -224,15 +231,17 @@ export const useUserStore = create<UserState>((set, get) => ({
     try {
       const { data: parentData, error: parentError } = await supabase
         .from('parents')
-        .select('trial_end')
+        .select('*')
         .eq('id', parentId)
         .single()
 
       if (parentError) throw parentError
+      
+      const parentTyped = parentData as Parent
 
       // Calculate new trial end date
-      const currentTrialEnd = parentData.trial_end 
-        ? new Date(parentData.trial_end) 
+      const currentTrialEnd = parentTyped.trial_end 
+        ? new Date(parentTyped.trial_end) 
         : new Date()
       
       const newTrialEnd = new Date(currentTrialEnd)

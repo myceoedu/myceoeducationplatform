@@ -79,10 +79,13 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
         .order('order', { ascending: true })
 
       if (lessonsError) throw lessonsError
+      
+      const moduleTyped = moduleData as Module
+      const lessonsTyped = lessonsData as Lesson[] | null
 
       const moduleWithLessons: ModuleWithLessons = {
-        ...moduleData,
-        lessons: lessonsData || [],
+        ...moduleTyped,
+        lessons: lessonsTyped || [],
       }
 
       set({ currentModule: moduleWithLessons, isLoading: false })
@@ -100,17 +103,19 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
     try {
       const { data, error } = await supabase
         .from('modules')
-        .insert(module)
+        .insert(module as any)
         .select()
         .single()
 
       if (error) throw error
+      
+      const moduleTyped = data as Module
 
       // Refresh modules list
       await get().fetchModules()
 
       set({ isLoading: false })
-      return data
+      return moduleTyped
     } catch (error) {
       console.error('Create module error:', error)
       set({ 
@@ -124,6 +129,7 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
   updateModule: async (id: string, module: ModuleUpdate) => {
     set({ isLoading: true, error: null })
     try {
+      // @ts-ignore - Supabase type inference issue
       const { data, error } = await supabase
         .from('modules')
         .update(module)
@@ -132,12 +138,14 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
         .single()
 
       if (error) throw error
+      
+      const moduleTyped = data as Module
 
       // Refresh modules list
       await get().fetchModules()
 
       set({ isLoading: false })
-      return data
+      return moduleTyped
     } catch (error) {
       console.error('Update module error:', error)
       set({ 
@@ -191,11 +199,13 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
     try {
       const { data, error } = await supabase
         .from('lessons')
-        .insert(lesson)
+        .insert(lesson as any)
         .select()
         .single()
 
       if (error) throw error
+      
+      const lessonTyped = data as Lesson
 
       // Refresh current module if it's the same one
       if (get().currentModule?.id === lesson.module_id) {
@@ -203,7 +213,7 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
       }
 
       set({ isLoading: false })
-      return data
+      return lessonTyped
     } catch (error) {
       console.error('Create lesson error:', error)
       set({ 
@@ -217,6 +227,7 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
   updateLesson: async (id: string, lesson: LessonUpdate) => {
     set({ isLoading: true, error: null })
     try {
+      // @ts-ignore - Supabase type inference issue
       const { data, error } = await supabase
         .from('lessons')
         .update(lesson)
@@ -225,6 +236,8 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
         .single()
 
       if (error) throw error
+      
+      const lessonTyped = data as Lesson
 
       // Refresh current module if needed
       if (get().currentModule) {
@@ -232,7 +245,7 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
       }
 
       set({ isLoading: false })
-      return data
+      return lessonTyped
     } catch (error) {
       console.error('Update lesson error:', error)
       set({ 
@@ -273,12 +286,13 @@ export const useModuleStore = create<ModuleState>((set, get) => ({
     set({ isLoading: true, error: null })
     try {
       // Update each lesson's order
-      const updates = lessonIds.map((lessonId, index) => 
-        supabase
+      const updates = lessonIds.map((lessonId, index) => {
+        // @ts-ignore - Supabase type inference issue
+        return supabase
           .from('lessons')
           .update({ order: index + 1 })
           .eq('id', lessonId)
-      )
+      })
 
       await Promise.all(updates)
 

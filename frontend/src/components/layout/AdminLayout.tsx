@@ -108,15 +108,19 @@ export function AdminLayout() {
 
         {/* User section */}
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 bg-gray-50">
-          <div className="flex items-center gap-3 mb-3 p-2 bg-white rounded-xl shadow-sm">
-            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-md">
-              <span className="text-sm font-bold text-white">
-                {user?.email?.[0].toUpperCase()}
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate">{user?.email}</p>
-              <p className="text-xs text-indigo-600 font-medium">Administrator</p>
+          <div className="mb-3 px-2">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                <span className="text-indigo-600 font-semibold text-sm">
+                  {user?.email?.charAt(0).toUpperCase() || 'A'}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">
+                  {user?.email || 'Admin'}
+                </p>
+                <p className="text-xs text-gray-500">Administrator</p>
+              </div>
             </div>
           </div>
           <button
@@ -133,15 +137,13 @@ export function AdminLayout() {
       <div className="lg:ml-64">
         {/* Top bar */}
         <header className="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-30 border-b border-gray-200">
-          <div className="px-6 py-4 flex items-center justify-between">
+          <div className="px-6 py-4">
             <button
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden text-gray-600 hover:text-indigo-600 p-2 hover:bg-indigo-50 rounded-lg transition-colors"
             >
               <Menu className="h-6 w-6" />
             </button>
-            <div className="lg:hidden"></div>
-            {/* Optional: Add breadcrumbs or other header content here */}
           </div>
         </header>
 
