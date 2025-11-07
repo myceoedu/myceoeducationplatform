@@ -145,10 +145,11 @@ export function Company() {
           <form onSubmit={isCreating ? handleCreate : handleUpdate} className="space-y-6">
             {/* Company Name */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label htmlFor="company-name" className="block text-sm font-semibold text-gray-700 mb-2">
                 Company Name *
               </label>
               <input
+                id="company-name"
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -164,10 +165,11 @@ export function Company() {
 
             {/* Product/Service */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+              <label htmlFor="company-product" className="block text-sm font-semibold text-gray-700 mb-2">
                 What does your company do? *
               </label>
               <textarea
+                id="company-product"
                 value={formData.product}
                 onChange={(e) => setFormData({ ...formData, product: e.target.value })}
                 placeholder="We make cool gadgets that help people..."

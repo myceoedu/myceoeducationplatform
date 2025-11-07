@@ -58,12 +58,13 @@ export function Settings() {
       <Card title="Account Information">
         <div className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="settings-email" className="block text-sm font-medium text-gray-700 mb-2">
               Email Address
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
               <Input
+                id="settings-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -77,11 +78,12 @@ export function Settings() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="settings-plan" className="block text-sm font-medium text-gray-700 mb-2">
               Current Plan
             </label>
             <div className="flex items-center gap-3">
               <Input
+                id="settings-plan"
                 value={parent?.plan.charAt(0).toUpperCase() + parent?.plan.slice(1)}
                 disabled
               />

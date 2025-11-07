@@ -77,7 +77,8 @@ export function ParentSignup() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/parent/dashboard`
+          redirectTo: `${window.location.origin}/parent/dashboard`,
+          skipBrowserRedirect: false,
         }
       })
 
@@ -145,7 +146,7 @@ export function ParentSignup() {
         if (!isStripeConfigured()) {
           console.warn('Stripe not fully configured. Skipping payment and redirecting to dashboard.')
           toast.success('Account created successfully! Welcome!')
-          navigate('/parent/dashboard')
+          navigate('/parent/dashboard', { replace: true })
           return
         }
 
@@ -154,18 +155,18 @@ export function ParentSignup() {
           const checkoutUrl = await createCheckoutSession(selectedPlan, authData.user.id)
           
           toast.success('Account created! Redirecting to payment...')
-          // Redirect to Stripe Checkout
+          // Redirect to Stripe Checkout (external redirect is fine)
           window.location.href = checkoutUrl
         } catch (error: any) {
           console.error('Stripe checkout error:', error)
           toast.error('Failed to initialize payment. Please try again or contact support.')
           // On error, still allow access to dashboard
-          navigate('/parent/dashboard')
+          navigate('/parent/dashboard', { replace: true })
         }
       } else {
         // Email confirmation required
         toast.success('Account created! Please check your email to confirm your account before logging in.')
-        navigate('/parent/login')
+        navigate('/parent/login', { replace: true })
       }
     } catch (error: any) {
       console.error('Signup error:', error)
@@ -241,12 +242,13 @@ export function ParentSignup() {
 
               <form onSubmit={handleAccountStep} className="space-y-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="signup-name" className="block text-sm font-medium text-gray-700 mb-2">
                     Full Name
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                     <Input
+                      id="signup-name"
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -258,12 +260,13 @@ export function ParentSignup() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="signup-email" className="block text-sm font-medium text-gray-700 mb-2">
                     Email Address
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                     <Input
+                      id="signup-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -275,12 +278,13 @@ export function ParentSignup() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="signup-password" className="block text-sm font-medium text-gray-700 mb-2">
                     Password
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                     <Input
+                      id="signup-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}

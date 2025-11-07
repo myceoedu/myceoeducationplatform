@@ -50,6 +50,7 @@ interface AnalyticsState {
   fetchUserMetrics: () => Promise<void>
   fetchContentMetrics: () => Promise<void>
   fetchAllMetrics: () => Promise<void>
+  reset: () => void
 }
 
 export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
@@ -260,5 +261,15 @@ export const useAnalyticsStore = create<AnalyticsState>((set, get) => ({
       })
     }
   },
+
+  reset: () => {
+    set({
+      revenueMetrics: null,
+      userMetrics: null,
+      contentMetrics: null,
+      isLoading: false,
+      error: null
+    })
+  }
 }))
 

@@ -1,14 +1,34 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { supabase } from '../../lib/supabase'
 import { useChildStore } from '../../store/childStore'
-import { Button } from '../../components/common/Button'
+import { useParentStore } from '../../store/parentStore'
+import { useAnalyticsStore } from '../../store/analyticsStore'
+import { AuthButton, ErrorMessage } from '../../components/auth/FormComponents'
 import { Sparkles, ArrowRight } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 export function ChildLogin() {
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [shake, setShake] = useState(false)
   const navigate = useNavigate()
   const loginWithCode = useChildStore(state => state.loginWithCode)
+
+  // Clear any parent/admin session when mounting child login
+  useEffect(() => {
+    const clearParentState = async () => {
+      // Sign out from Supabase auth (parent/admin)
+      await supabase.auth.signOut()
+      
+      // Reset all stores
+      useParentStore.getState().reset()
+      useAnalyticsStore.getState().reset()
+    }
+    
+    clearParentState()
+  }, [])
 
   const handleCodeChange = (index: number, value: string) => {
     // Only allow uppercase letters and numbers
@@ -64,14 +84,32 @@ export function ChildLogin() {
     }
 
     setIsLoading(true)
+    setError('')
+    
     try {
       await loginWithCode(fullCode)
-      navigate('/child/dashboard')
-    } catch (error) {
-      // Error is handled in store with toast
+      
+      // Success animation
+      toast.success('Welcome! Let\'s start learning! 🎉')
+      
+      // Navigate with state to signal we're coming from login
+      navigate('/child/dashboard', { 
+        replace: true,
+        state: { from: 'login' }
+      })
+    } catch (error: any) {
+      // Show error with shake animation
+      const errorMsg = error.message || 'Hmm, that code doesn\'t look right. Try again!'
+      setError(errorMsg)
+      setShake(true)
+      
+      // Clear code and refocus
       setCode(['', '', '', '', '', ''])
-      const firstInput = document.getElementById('code-0')
-      firstInput?.focus()
+      setTimeout(() => {
+        const firstInput = document.getElementById('code-0')
+        firstInput?.focus()
+        setShake(false)
+      }, 500)
     } finally {
       setIsLoading(false)
     }
@@ -80,7 +118,7 @@ export function ChildLogin() {
   const isCodeComplete = code.every(c => c !== '')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-purple-400 via-pink-400 to-blue-400 flex items-center justify-center p-4">
       <div className="max-w-md w-full">
         {/* Logo and Title */}
         <div className="text-center mb-8">
@@ -92,7 +130,13 @@ export function ChildLogin() {
         </div>
 
         {/* Code Input */}
-        <div className="bg-white rounded-3xl shadow-2xl p-8 mb-6">
+        <div className={`bg-white rounded-3xl shadow-2xl p-8 mb-6 transition-all ${shake ? 'animate-shake' : ''}`}>
+          {error && (
+            <div className="mb-6">
+              <ErrorMessage message={error} />
+            </div>
+          )}
+          
           <div className="flex gap-3 justify-center mb-8">
             {code.map((digit, index) => (
               <input
@@ -103,27 +147,45 @@ export function ChildLogin() {
                 value={digit}
                 onChange={(e) => handleCodeChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
-                className="w-14 h-16 text-center text-3xl font-bold text-gray-900 bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-300 rounded-2xl focus:border-purple-500 focus:ring-4 focus:ring-purple-200 transition-all"
+                className={`
+                  w-14 h-16 text-center text-3xl font-bold text-gray-900 
+                  bg-gradient-to-br from-purple-50 to-pink-50 
+                  border-2 rounded-2xl 
+                  focus:ring-4 focus:ring-purple-200 
+                  transition-all duration-200
+                  ${error ? 'border-red-400 focus:border-red-500' : 'border-purple-300 focus:border-purple-500'}
+                  ${digit ? 'scale-105' : 'scale-100'}
+                `}
                 autoFocus={index === 0}
                 disabled={isLoading}
               />
             ))}
           </div>
 
-          <Button
+          <AuthButton
             onClick={handleSubmit}
-            disabled={!isCodeComplete || isLoading}
-            className="w-full h-14 text-lg font-semibold bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 disabled:from-gray-300 disabled:to-gray-400 transform hover:scale-105 transition-all"
+            disabled={!isCodeComplete}
+            isLoading={isLoading}
+            loadingText="Checking your code..."
+            className="h-14 text-lg font-semibold bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 transform hover:scale-105"
           >
-            {isLoading ? (
-              'Checking...'
-            ) : (
-              <>
-                Let's Go! <ArrowRight className="ml-2 h-5 w-5" />
-              </>
-            )}
-          </Button>
+            <span className="flex items-center justify-center gap-2">
+              Let's Go! <ArrowRight className="h-5 w-5" />
+            </span>
+          </AuthButton>
         </div>
+
+        {/* Add shake animation CSS */}
+        <style>{`
+          @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+          }
+          .animate-shake {
+            animation: shake 0.5s;
+          }
+        `}</style>
 
         {/* Help Text */}
         <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-6 text-center">

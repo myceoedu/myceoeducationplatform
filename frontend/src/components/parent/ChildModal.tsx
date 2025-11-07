@@ -89,10 +89,11 @@ export function ChildModal({ isOpen, onClose, child }: ChildModalProps) {
       {!showSuccess ? (
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="child-name" className="block text-sm font-medium text-gray-700 mb-2">
               Child's Name *
             </label>
             <Input
+              id="child-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -104,10 +105,11 @@ export function ChildModal({ isOpen, onClose, child }: ChildModalProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="child-age" className="block text-sm font-medium text-gray-700 mb-2">
               Age *
             </label>
             <Select
+              id="child-age"
               value={age?.toString() || '6'}
               onChange={(e) => {
                 const parsedAge = parseInt(e.target.value, 10)
@@ -127,10 +129,11 @@ export function ChildModal({ isOpen, onClose, child }: ChildModalProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="child-gender" className="block text-sm font-medium text-gray-700 mb-2">
               Gender (Optional)
             </label>
             <Select
+              id="child-gender"
               value={gender}
               onChange={(e) => setGender(e.target.value as any)}
             >

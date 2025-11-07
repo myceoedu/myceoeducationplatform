@@ -4,14 +4,24 @@ A complete learning management system (LMS) subscription platform designed for p
 
 ## 🎯 Project Status
 
-**Admin Dashboard: ✅ COMPLETE & OPERATIONAL**
+**Platform: ✅ COMPLETE & OPERATIONAL**
 
-The admin dashboard is fully built and functional. You can:
-- Authenticate as admin
-- Manage learning modules
-- View user accounts
-- Track analytics
-- Monitor revenue and engagement
+### ✅ What's Built:
+- **Admin Dashboard** - Fully functional (modules, users, analytics)
+- **Parent Dashboard** - Complete with child management & progress tracking
+- **Lesson Editor** - Rich text, video, quiz support
+- **💳 Stripe Payments** - **NEW!** Full payment integration ready to deploy
+
+### 🚀 **Stripe Payment Integration Ready!**
+
+Complete payment processing with Stripe is now integrated:
+- ✅ 14-day free trial signup flow
+- ✅ Multiple subscription plans (Basic, Standard, Premium)
+- ✅ Automated billing via Stripe
+- ✅ Customer portal for subscription management
+- ✅ Webhook automation for database updates
+
+**👉 To activate payments: Read [`START_HERE.md`](START_HERE.md) (~1 hour setup)**
 
 ## 🚀 Quick Start
 
@@ -21,7 +31,32 @@ The admin dashboard is fully built and functional. You can:
 - Supabase account ([sign up free](https://supabase.com))
 - Git installed
 
-### 2. Clone & Install
+### 2. Environment Setup
+
+**⚠️ IMPORTANT:** Parent login requires environment configuration!
+
+**Quick Setup (5 minutes):** Follow [QUICK_START_LOGIN_FIX.md](./QUICK_START_LOGIN_FIX.md)
+
+**Required:** Create `frontend/.env.local` with your Supabase credentials:
+
+```bash
+VITE_SUPABASE_URL=your-supabase-url
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
+**📖 Detailed Setup Guide:** See [frontend/ENV_SETUP.md](./frontend/ENV_SETUP.md)
+
+**Optional:** Add Stripe price IDs to enable payments (can skip for testing):
+
+```bash
+VITE_STRIPE_PRICE_BASIC=price_xxxxx
+VITE_STRIPE_PRICE_STANDARD=price_xxxxx
+VITE_STRIPE_PRICE_PREMIUM=price_xxxxx
+```
+
+📖 **Detailed guide:** See [`ENVIRONMENT_SETUP.md`](ENVIRONMENT_SETUP.md)
+
+### 3. Clone & Install
 
 ```bash
 # Clone the repository
@@ -68,7 +103,12 @@ Navigate to http://localhost:5173 and login:
 ### Quick Start
 - **[Setup Checklist](docs/SETUP_CHECKLIST.md)** - Step-by-step setup guide ⭐ START HERE
 - **[Database Setup](docs/DATABASE_SETUP.md)** - Database configuration
-- **[Environment Setup](docs/ENVIRONMENT_SETUP.md)** - Environment variables
+- **[Environment Setup](frontend/ENV_SETUP.md)** - Environment variables
+- **[Quick Login Fix](QUICK_START_LOGIN_FIX.md)** - Fix parent login in 5 minutes
+
+### Troubleshooting
+- **[Parent Login Issues](PARENT_LOGIN_TROUBLESHOOTING.md)** - Comprehensive login troubleshooting
+- **[Login Fix Summary](PARENT_LOGIN_FIX_SUMMARY.md)** - Overview of login fixes
 
 ### Guides & Reference
 - **[Admin Dashboard Guide](docs/ADMIN_DASHBOARD_GUIDE.md)** - How to use the dashboard
@@ -175,34 +215,38 @@ membershipplatform/
 - Revenue tracking
 - Setup instructions
 
-### 🔄 In Progress
+### ✅ Recently Completed
 
-**Lesson Editor**
-- Rich text content editing (TipTap installed)
-- Video lesson embedding
+**Lesson Editor** ✅
+- Rich text content editing with TipTap
+- Video lesson embedding (YouTube/Vimeo)
 - Quiz question builder
 - Activity creation
 - Drag-and-drop reordering
 
-**Stripe Integration**
-- Payment processing
-- Webhook handlers
+**Parent Dashboard** ✅
+- Child account management with unique access codes
+- Subscription overview and status
+- Progress tracking and timelines
+- Activity feeds
+- Profile management
+
+**Stripe Integration** ✅ **NEW!**
+- Complete payment processing
+- 14-day free trial automation
+- Webhook handlers for all events
+- Customer portal integration
 - Subscription management
-- Invoice generation
+- Database auto-sync
 
 ### 📋 Planned
 
-**Parent Dashboard**
-- Subscription management
-- Child account creation
-- Progress tracking
-- Payment method updates
-
 **Child Learning Interface**
 - Access via unique codes
-- Module completion
-- Company builder
-- Achievement system
+- Module completion tracking
+- Company builder interface
+- Achievement unlock system
+- Interactive learning activities
 
 ## 🔐 Security
 
@@ -250,6 +294,41 @@ npm run dev
 The database includes:
 - 3 sample modules (Introduction to Money, Saving vs Spending, What is a Business?)
 - 4 sample achievements (First Steps, Perfect Score, Dedicated Learner, 7-Day Streak)
+
+### 🐛 Common Issues
+
+**Signup Errors**
+
+If you're experiencing signup issues (invalid email, RLS errors, etc.):
+- See **[Signup Troubleshooting Guide](docs/SIGNUP_TROUBLESHOOTING.md)** for detailed solutions
+- Quick fix: Use a real email (not @example.com) and run `docs/supabase/fix_auth_signup.sql`
+
+**Email Confirmation Error / Invalid Login** ⚠️
+
+If you see "Email not confirmed" or "Invalid email or password" when trying to login:
+- **Cause:** Supabase requires email confirmation before first login (security feature)
+- **Solution:** Check your email inbox (and spam folder!) and click the confirmation link
+- **Can't find email?** Use "Resend Confirmation Email" button on login page
+
+**Troubleshooting Guides:**
+- 🏠 **[LOGIN HELP INDEX](LOGIN_HELP_INDEX.md)** - Complete help navigation (START HERE!)
+- 🔀 **[ROUTING FIXES](ROUTING_FIXES.md)** - **NEW!** Login/signup redirect issues resolved
+- 📧 **[Quick Fix Guide](LOGIN_ERROR_QUICK_FIX.md)** - Fast solution (1 minute read)
+- 📸 **[Visual Email Guide](CONFIRM_EMAIL_SCREENSHOT_GUIDE.md)** - What to look for in your inbox
+- 🔄 **[Flow Diagram](LOGIN_FLOW_DIAGRAM.md)** - Visual signup → login flow
+- 🔧 **[Full Troubleshooting](TROUBLESHOOT_LOGIN_ERROR.md)** - Detailed step-by-step solutions
+- 📚 **[Email Confirmation Guide](docs/EMAIL_CONFIRMATION_GUIDE.md)** - Technical details and API reference
+- 📝 **[What Was Fixed](LOGIN_ISSUE_FIXED_SUMMARY.md)** - Summary of improvements
+
+**Rate Limit Error (429)**
+
+If you see "Too many login/signup attempts" error:
+- **Cause:** Supabase free tier has rate limits on auth operations
+- **Solution:** Wait 5-10 minutes before trying again
+- **During Development:** Use existing accounts instead of creating new ones repeatedly
+- **Production:** Upgrade to Supabase Pro or implement client-side rate limiting
+
+The app now shows user-friendly error messages for rate limits and validation issues.
 
 ## 🛠️ Development
 
@@ -350,11 +429,34 @@ This LMS platform helps parents teach their children (ages 6-16) about money man
 - **Parent Oversight:** Dashboard to monitor children's progress
 - **Flexible Subscriptions:** Multiple pricing tiers via Stripe
 
+## 💳 Stripe Payment Setup
+
+Complete Stripe payment integration is ready to deploy! All code is written.
+
+**📖 Setup Guide:** [`START_HERE.md`](START_HERE.md) - Begin here!
+
+**Quick Links:**
+- [`NEXT_STEPS.md`](NEXT_STEPS.md) - Detailed step-by-step setup (~1 hour)
+- [`STRIPE_SETUP_CHECKLIST.md`](STRIPE_SETUP_CHECKLIST.md) - Quick checklist format
+- [`QUICK_REFERENCE.md`](QUICK_REFERENCE.md) - Commands & troubleshooting
+- [`COMPLETE_STRIPE_SUMMARY.md`](COMPLETE_STRIPE_SUMMARY.md) - What's been built
+- [`docs/STRIPE_FLOW_DIAGRAM.md`](docs/STRIPE_FLOW_DIAGRAM.md) - Visual flow diagrams
+
+**What You'll Set Up:**
+1. Database migration (Stripe fields)
+2. Deploy 3 Supabase Edge Functions
+3. Configure Stripe products & webhooks
+4. Set environment variables
+5. Test the payment flow
+
+**Time Required:** ~1 hour
+
 ## 📞 Support
 
-- **Documentation:** Check `docs/` folder
+- **Stripe Setup:** See [`START_HERE.md`](START_HERE.md)
+- **General Documentation:** Check `docs/` folder
 - **Database Issues:** See `docs/DATABASE_SETUP.md`
-- **Usage Questions:** See `docs/ADMIN_DASHBOARD_GUIDE.md`
+- **Login/Signup Help:** See [`LOGIN_HELP_INDEX.md`](LOGIN_HELP_INDEX.md)
 - **Product Details:** See `docs/context.md`
 
 ---

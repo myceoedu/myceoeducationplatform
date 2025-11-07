@@ -26,38 +26,113 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (email: string, password: string) => {
     try {
+      console.log('AuthStore: Starting login for:', email)
+      
       // Sign in with Supabase Auth
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       })
+      
+      console.log('AuthStore: signInWithPassword response:', { data, error })
 
       if (error) {
-        // Handle rate limit error
-        if (error.status === 429) {
-          throw new Error('Too many login attempts. Please wait a few minutes and try again.')
+        console.error('AuthStore: Login error from Supabase:', error)
+        
+        // Categorize and provide user-friendly error messages
+        if (error.status === 429 || error.message?.includes('429')) {
+          throw new Error('Too many login attempts. Please wait 5 minutes and try again.')
         }
-        // Handle invalid credentials
-        if (error.message.includes('Invalid login credentials')) {
+        
+        if (error.message?.includes('Invalid login credentials') || error.message?.includes('Invalid')) {
           throw new Error('Invalid email or password. Please try again.')
         }
-        throw error
+        
+        if (error.message?.includes('Email not confirmed')) {
+          throw new Error('Please verify your email address before logging in. Check your inbox for the confirmation link.')
+        }
+        
+        if (error.message?.includes('network') || error.name === 'NetworkError') {
+          throw new Error('Connection lost. Please check your internet and try again.')
+        }
+        
+        if (error.message?.includes('policy') || error.message?.includes('RLS')) {
+          throw new Error('Database permission issue. Please contact support.')
+        }
+        
+        // Generic error with original message
+        throw new Error(error.message || 'Login failed. Please try again.')
       }
 
       if (!data.user) {
         throw new Error('No user returned from login')
       }
 
+      console.log('AuthStore: User authenticated, fetching role...')
+
       // Fetch user role from users table
+      // Note: The handle_new_user() trigger should have auto-created this record
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('*')
         .eq('id', data.user.id)
-        .single()
+        .maybeSingle()
 
-      if (userError) throw userError
+      console.log('AuthStore: User data fetch result:', { userData, userError })
+
+      // If there's an error fetching user data, throw it
+      if (userError) {
+        console.error('AuthStore: Error fetching user record:', userError)
+        throw new Error('Unable to fetch user data. Please try again or contact support.')
+      }
       
-      const userTyped = userData as UserRow
+      let userTyped: UserRow
+      
+      // If user not found in users table, the trigger might not have fired
+      // This shouldn't happen in normal flow, but handle it gracefully
+      if (!userData) {
+        console.log('AuthStore: User record not found - trigger may not have fired')
+        
+        // Sign out and ask user to retry or contact support
+        await supabase.auth.signOut()
+        throw new Error('Your account setup is incomplete. Please try logging in again or contact support if the issue persists.')
+      }
+      
+      userTyped = userData as UserRow
+      console.log('AuthStore: User record found with role:', userTyped.role)
+      
+      // If parent role, ensure parent record exists
+      if (userTyped.role === 'parent') {
+        const { data: parentData, error: parentCheckError } = await supabase
+          .from('parents')
+          .select('*')
+          .eq('user_id', data.user.id)
+          .maybeSingle()
+        
+        // Create parent record if it doesn't exist
+        if (!parentData && !parentCheckError) {
+          console.log('AuthStore: Parent record not found, creating it...')
+          
+          const trialEndDate = new Date()
+          trialEndDate.setDate(trialEndDate.getDate() + 14) // 14-day trial
+          
+          const { error: parentError } = await supabase
+            .from('parents')
+            .insert({
+              user_id: data.user.id,
+              plan: 'standard',
+              billing_status: 'trialing',
+              trial_end: trialEndDate.toISOString()
+            })
+          
+          if (parentError) {
+            console.error('AuthStore: Error creating parent record:', parentError)
+            // Don't throw - user record exists, parent record can be created later
+          } else {
+            console.log('AuthStore: Parent record created with trial')
+          }
+        }
+      }
 
       set({
         user: data.user,
@@ -66,9 +141,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false,
       })
 
+      console.log('AuthStore: Login complete, role:', userTyped.role)
+
       // Update last login
       await get().updateLastLogin()
     } catch (error) {
+      console.error('AuthStore: Login failed:', error)
       set({ isLoading: false })
       throw error
     }
@@ -85,6 +163,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: false,
         isLoading: false,
       })
+
+      // Clear all role-specific store data
+      const { useParentStore } = await import('./parentStore')
+      const { useChildStore } = await import('./childStore')
+      const { useAnalyticsStore } = await import('./analyticsStore')
+      
+      useParentStore.getState().reset()
+      useChildStore.getState().reset()
+      useAnalyticsStore.getState().reset()
+      
+      // Clear child localStorage session
+      localStorage.removeItem('child_session')
     } catch (error) {
       console.error('Logout error:', error)
       throw error
@@ -105,9 +195,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           .from('users')
           .select('*')
           .eq('id', session.user.id)
-          .single()
+          .maybeSingle()
 
-        if (userError) throw userError
+        // If user not found in users table, they might be using child login
+        if (userError || !userData) {
+          // Silently sign out invalid session to prevent repeated checks
+          await supabase.auth.signOut()
+          set({
+            user: null,
+            role: null,
+            isAuthenticated: false,
+            isLoading: false,
+          })
+          return
+        }
         
         const userTyped = userData as UserRow
 
@@ -210,6 +311,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }))
 
-// Initialize auth check on app load
-useAuthStore.getState().checkAuth()
+// Note: checkAuth is NOT called automatically to avoid navigation chain warnings
+// ProtectedRoute will handle auth checking when needed
 

@@ -1,8 +1,14 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import { Input } from '../../components/common/Input'
-import { Button } from '../../components/common/Button'
+import { useChildStore } from '../../store/childStore'
+import { useParentStore } from '../../store/parentStore'
+import { 
+  EmailInput, 
+  PasswordInput, 
+  AuthButton,
+  ErrorMessage
+} from '../../components/auth/FormComponents'
 import { GraduationCap } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -10,30 +16,75 @@ export function AdminLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
   const navigate = useNavigate()
   const { login } = useAuthStore()
+  
+  // Check if we're in development mode
+  const isDev = import.meta.env.DEV
+
+  // Clear any child/parent session when mounting admin login
+  useEffect(() => {
+    useChildStore.getState().reset()
+    useParentStore.getState().reset()
+    localStorage.removeItem('child_session')
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError('')
 
     try {
+      console.log('AdminLogin: Starting login...')
       await login(email, password)
       
+      console.log('AdminLogin: Login successful, checking role...')
+      
+      // Wait a tiny bit to ensure Zustand state has fully updated
+      await new Promise(resolve => setTimeout(resolve, 50))
+      
       // Check if user is admin
-      const { role } = useAuthStore.getState()
+      const { role, isAuthenticated } = useAuthStore.getState()
+      
+      console.log('AdminLogin: Current auth state:', { role, isAuthenticated })
       
       if (role !== 'admin') {
-        toast.error('Access denied. Admin privileges required.')
+        const errorMsg = 'Access denied. Admin privileges required.'
+        setError(errorMsg)
+        toast.error(errorMsg)
         await useAuthStore.getState().logout()
         return
       }
 
-      toast.success('Welcome back!')
-      navigate('/admin/dashboard')
+      toast.success('Welcome back, Admin!')
+      
+      console.log('AdminLogin: Navigating to dashboard...')
+      
+      // Navigate with state to signal we're coming from login
+      navigate('/admin/dashboard', { 
+        replace: true,
+        state: { from: 'login' }
+      })
+      
+      console.log('AdminLogin: Navigation initiated to /admin/dashboard')
     } catch (error) {
-      console.error('Login error:', error)
-      toast.error(error instanceof Error ? error.message : 'Invalid email or password')
+      console.error('AdminLogin: Login error:', error)
+      
+      // Better error messages
+      let errorMessage = 'Invalid email or password'
+      if (error instanceof Error) {
+        if (error.message.includes('Invalid')) {
+          errorMessage = 'Invalid email or password. Please try again.'
+        } else if (error.message.includes('Too many')) {
+          errorMessage = 'Too many login attempts. Please wait a few minutes.'
+        } else {
+          errorMessage = error.message
+        }
+      }
+      
+      setError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsLoading(false)
     }
@@ -52,10 +103,11 @@ export function AdminLogin() {
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            type="email"
-            label="Email Address"
+        {error && <ErrorMessage message={error} className="mb-4" />}
+        
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <EmailInput
+            label="Admin Email"
             placeholder="admin@lms.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -63,8 +115,7 @@ export function AdminLogin() {
             autoComplete="email"
           />
 
-          <Input
-            type="password"
+          <PasswordInput
             label="Password"
             placeholder="••••••••"
             value={password}
@@ -73,22 +124,23 @@ export function AdminLogin() {
             autoComplete="current-password"
           />
 
-          <Button
+          <AuthButton
             type="submit"
-            variant="primary"
-            className="w-full"
             isLoading={isLoading}
+            loadingText="Verifying credentials..."
           >
-            Sign In
-          </Button>
+            Sign In to Admin Portal
+          </AuthButton>
         </form>
 
-        {/* Demo Credentials (for development) */}
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-          <p className="text-xs text-gray-600 mb-2">Demo Credentials:</p>
-          <p className="text-xs text-gray-800 font-mono">Email: admin@lms.com</p>
-          <p className="text-xs text-gray-800 font-mono">Password: admin123</p>
-        </div>
+        {/* Demo Credentials (development only) */}
+        {isDev && (
+          <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <p className="text-xs font-semibold text-amber-800 mb-2">Development Mode - Demo Credentials:</p>
+            <p className="text-xs text-amber-700 font-mono">Email: admin@lms.com</p>
+            <p className="text-xs text-amber-700 font-mono">Password: admin123</p>
+          </div>
+        )}
       </div>
     </div>
   )

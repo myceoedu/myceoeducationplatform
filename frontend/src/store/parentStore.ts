@@ -84,6 +84,7 @@ interface ParentStore {
   getChildProgress: (childId: string) => Promise<ChildProgress>
   getChildActivities: (childId: string, limit?: number) => Promise<Activity[]>
   clearError: () => void
+  reset: () => void
 }
 
 export const useParentStore = create<ParentStore>((set, get) => ({
@@ -118,15 +119,23 @@ export const useParentStore = create<ParentStore>((set, get) => ({
   fetchChildren: async () => {
     set({ isLoading: true, error: null })
     try {
-      const parent = get().parent
+      let parent = get().parent
       if (!parent) {
         await get().fetchParentProfile()
+        parent = get().parent
+      }
+
+      // Guard against undefined parent_id
+      if (!parent?.id) {
+        console.warn('Parent profile not available, skipping children fetch')
+        set({ children: [], isLoading: false })
+        return []
       }
 
       const { data: children, error } = await supabase
         .from('children')
         .select('*')
-        .eq('parent_id', get().parent?.id)
+        .eq('parent_id', parent.id)
         .eq('active', true)
         .order('created_at', { ascending: false })
 
@@ -368,6 +377,16 @@ export const useParentStore = create<ParentStore>((set, get) => ({
       toast.error('Failed to load activities')
       return []
     }
+  },
+
+  reset: () => {
+    set({
+      parent: null,
+      children: [],
+      subscription: null,
+      isLoading: false,
+      error: null
+    })
   }
 }))
 

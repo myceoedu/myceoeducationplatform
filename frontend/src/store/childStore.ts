@@ -45,6 +45,7 @@ interface ChildState {
   completeLesson: (lessonId: string, result?: any) => Promise<void>
   completeModule: (moduleId: string, quizScore: number) => Promise<{ xpEarned: number; newAchievements: string[] }>
   getCurrentStreak: () => Promise<number>
+  reset: () => void
 }
 
 // XP Level thresholds based on context document
@@ -148,15 +149,7 @@ export const useChildStore = create<ChildState>((set, get) => ({
 
   logout: () => {
     localStorage.removeItem('child_session')
-    set({
-      child: null,
-      company: null,
-      progress: { completedModules: 0, totalModules: 0, percentage: 0 },
-      achievements: [],
-      earnedAchievements: [],
-      currentModule: null,
-      isAuthenticated: false
-    })
+    get().reset()
     toast.success('Logged out successfully')
   },
 
@@ -560,6 +553,20 @@ export const useChildStore = create<ChildState>((set, get) => ({
       console.error('Get streak error:', error)
       return 0
     }
+  },
+
+  reset: () => {
+    set({
+      child: null,
+      company: null,
+      progress: { completedModules: 0, totalModules: 0, percentage: 0 },
+      achievements: [],
+      earnedAchievements: [],
+      currentModule: null,
+      isAuthenticated: false,
+      isLoading: false,
+      error: null
+    })
   }
 }))
 

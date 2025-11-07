@@ -141,10 +141,19 @@ Success → Redirect to Parent Dashboard
 
 Each plan tile should display:
 - **Plan name** (Basic / Standard / Premium)
+- **Child limit** (Basic: 1 child, Standard: 5 children, Premium: 99+ unlimited)
 - **Pricing** (monthly/annual toggle)
 - **Feature list** (bullet points)
-- **Trial period length** (e.g., "14-day free trial")
+- **Trial period length** (e.g., "30-day free trial")
 - **CTA button** (`Choose plan`)
+
+#### Subscription Plan Limits
+
+| Plan | Child Limit | Monthly Price | Annual Price |
+|------|-------------|---------------|--------------|
+| **Basic** | 1 child | $9.99 | $99.99 |
+| **Standard** | 5 children | $19.99 | $199.99 |
+| **Premium** | 99+ children (unlimited) | $29.99 | $299.99 |
 
 #### Technical Implementation
 
@@ -1043,7 +1052,7 @@ Backend:
   ├─ Create Checkout Session
   │  ├─ mode: "subscription"
   │  ├─ line_items: [{ price: "price_xxx", quantity: 1 }]
-  │  ├─ subscription_data: { trial_period_days: 14 }
+  │  ├─ subscription_data: { trial_period_days: 30 }
   │  └─ customer: stripeCustomerId
   ↓
 Return: { sessionId, url }
@@ -1081,7 +1090,7 @@ Backend:
   ├─ Create Subscription
   │  ├─ customer: stripeCustomerId
   │  ├─ items: [{ price: "price_xxx" }]
-  │  ├─ trial_period_days: 14
+  │  ├─ trial_period_days: 30
   │  ├─ default_payment_method: paymentMethodId
   │  └─ expand: ["latest_invoice.payment_intent"]
   ↓

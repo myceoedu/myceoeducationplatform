@@ -1,10 +1,17 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
+
+// Public pages
+import { Landing } from './pages/Landing'
+import { Login } from './pages/auth/Login'
 import { AdminLogin } from './pages/auth/AdminLogin'
 import { ParentLogin } from './pages/auth/ParentLogin'
 import { ParentSignup } from './pages/auth/ParentSignup'
 import { ForgotPassword } from './pages/auth/ForgotPassword'
 import { ResetPassword } from './pages/auth/ResetPassword'
+import { ChildLogin } from './pages/auth/ChildLogin'
+
+// Layouts
 import { AdminLayout } from './components/layout/AdminLayout'
 import { ParentLayout } from './components/layout/ParentLayout'
 import { ChildLayout } from './components/layout/ChildLayout'
@@ -27,7 +34,6 @@ import { Subscription } from './pages/parent/Subscription'
 import { Settings } from './pages/parent/Settings'
 
 // Child pages
-import { ChildLogin } from './pages/auth/ChildLogin'
 import { Dashboard as ChildDashboard } from './pages/child/Dashboard'
 import { Modules as ChildModules } from './pages/child/Modules'
 import { ModuleViewer } from './pages/child/ModuleViewer'
@@ -40,7 +46,11 @@ function App() {
     <BrowserRouter>
       <Toaster position="top-right" />
       <Routes>
-        {/* Public routes */}
+        {/* Landing page */}
+        <Route path="/" element={<Landing />} />
+
+        {/* Public auth routes */}
+        <Route path="/auth/login" element={<Login />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/parent/login" element={<ParentLogin />} />
         <Route path="/parent/signup" element={<ParentSignup />} />
@@ -102,9 +112,8 @@ function App() {
           <Route path="profile" element={<Profile />} />
         </Route>
 
-        {/* Default redirect */}
-        <Route path="/" element={<Navigate to="/child/login" replace />} />
-        <Route path="*" element={<Navigate to="/child/login" replace />} />
+        {/* Fallback redirects */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )
